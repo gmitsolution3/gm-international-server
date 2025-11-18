@@ -1,6 +1,11 @@
 import express from "express";
 import cors from "cors";
-import { ClientSession, MongoClient, ObjectId, ServerApiVersion } from "mongodb";
+import {
+  ClientSession,
+  MongoClient,
+  ObjectId,
+  ServerApiVersion,
+} from "mongodb";
 import dotenv from "dotenv";
 
 dotenv.config();
@@ -31,6 +36,7 @@ async function run() {
     );
     const manageUniversity = db.collection("university_management");
     const usersCollection = db.collection("users");
+    const formDataDB = db.collection("visa_ui_form_data");
 
     app.get("/admin/scholarship-package-management", async (req, res) => {
       const data = await scholarshipPackage.find().toArray();
@@ -53,7 +59,7 @@ async function run() {
 
     app.get("/user/application-status", async (req, res) => {
       const email = req.query.email;
-      
+
       if (!email) {
         return res.send({ status: "No applications found" });
       }
@@ -80,22 +86,21 @@ async function run() {
       res.send(user);
     });
 
-    app.get("/user/get-avatar", async(req, res)=>{
+    app.get("/user/get-avatar", async (req, res) => {
       const email = req.query.email;
-      
-      if(!email){
-        return res.send({message: "Email is not exit in your query"});
+
+      if (!email) {
+        return res.send({ message: "Email is not exit in your query" });
       }
 
-      const query = {email: email};
+      const query = { email: email };
       const user = await usersCollection.findOne(query);
-      
 
-      if(!user){
-        return res.send({message: "user not found"});
+      if (!user) {
+        return res.send({ message: "user not found" });
       }
-      res.json({ avatar: user.avatar })
-    })
+      res.json({ avatar: user.avatar });
+    });
 
     app.patch("/user/update-application/:id", async (req, res) => {
       try {
@@ -132,19 +137,6 @@ async function run() {
           .json({ message: "Internal server error", error: error.message });
       }
     });
-
-
-
-
-
-
-
-
-
-
-
-
-
 
     app.put("/user/updated-profile/:id", async (req, res) => {
       try {
@@ -256,6 +248,96 @@ async function run() {
       }
 
       res.send(result);
+    });
+
+    // app.post('/submit-form-data', async(req,res)=>{
+    //   const formData = req.body;
+
+    //   if(!formData){
+    //     res.send("data not found");
+    //   }
+
+    //   const formDataResult = await formDataDB.insertOne(formData);
+
+    //   if(!formDataResult){
+    //     res.send("data not submit");
+    //   }
+
+    //   res.send(formDataResult);
+    // })
+
+    // app.get("/get-form-data", async (req, res) => {
+    //   try {
+    //     const { country, visaType } = req.query;
+
+    //     console.log(country, visaType);
+
+    //     if (!country || !visaType) {
+    //       return res
+    //         .status(400)
+    //         .json({ error: "country and visaType required" });
+    //     }
+
+    //     const form = await formDataDB.findOne(
+    //       {
+    //         formData: {
+    //           $elemMatch: {
+    //             country: new RegExp(`^${country}$`, "i"),
+    //             visaType: new RegExp(`^${visaType}$`, "i"),
+    //           },
+    //         },
+    //       },
+    //       {
+    //         "formData.$": 1,
+    //         _id: 0,
+    //       }
+    //     );
+
+    //     console.log(form);
+
+    //     if (!form) {
+    //       return res.status(404).json({ error: "Form not found" });
+    //     }
+
+    //     return res.send(form);
+    //   } catch (err) {
+    //     console.log(err);
+    //     res.status(500).json({ error: "Server error" });
+    //   }
+    // });
+
+    app.get("/get-form-data", async (req, res) => {
+      try {
+        const { country, visaType } = req.query;
+
+        if (!country || !visaType) {
+          return res
+            .status(400)
+            .json({ error: "country and visaType required" });
+        }
+
+        const form = await formDataDB.findOne({});
+
+        if (!form) {
+          return res.status(404).json({ error: "Form not found" });
+        }
+
+        // extract specific field
+        const matched = form.formData.find(
+          (item) =>
+            item.country.toLowerCase() === country.toLowerCase() &&
+            item.visaType.toLowerCase() === visaType.toLowerCase()
+        );
+
+        if (!matched) {
+          return res.status(404).json({ error: "Data not found" });
+        }
+
+        return res.json(matched);
+      } catch (err) {
+        console.log(err);
+        res.status(500).json({ error: "Server error" });
+      }
     });
 
     app.get("/mange-university/admin", async (req, res) => {
