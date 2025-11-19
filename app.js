@@ -1,4 +1,4 @@
-import express from "express";
+import express, { json } from "express";
 import cors from "cors";
 import {
   ClientSession,
@@ -37,6 +37,7 @@ async function run() {
     const manageUniversity = db.collection("university_management");
     const usersCollection = db.collection("users");
     const formDataDB = db.collection("visa_ui_form_data");
+    const fileDataDB = db.collection("visa_ui_file_data");
 
     app.get("/admin/scholarship-package-management", async (req, res) => {
       const data = await scholarshipPackage.find().toArray();
@@ -228,7 +229,7 @@ async function run() {
         );
 
         if (!result) {
-          res.send("Something is worng mongodb not connected successfully");
+          res.send("Something is wrong mongodb not connected successfully");
         }
 
         res.send(result);
@@ -244,7 +245,7 @@ async function run() {
       const result = await manageUniversity.insertOne(universityData);
 
       if (!result) {
-        res.send("Something is worng!! Database not connected successfully");
+        res.send("Something is wrong!! Database not connected successfully");
       }
 
       res.send(result);
@@ -306,6 +307,23 @@ async function run() {
     //   }
     // });
 
+    // app.post("/submit-file-data", async(req,res)=>{
+    //   const fileData = req.body;
+
+    //   if(!fileData){
+    //     res.send("Data not found"),
+    //     console.log("data not found")
+    //   }
+
+    //   const fileDataResult = await fileDataDB.insertOne(fileData);
+
+    //   if(!fileDataResult){
+    //     console.log("data not submit")
+    //     res.send("data not submit")
+    //   }
+    //   res.send(fileDataResult)
+    // })
+
     app.get("/get-form-data", async (req, res) => {
       try {
         const { country, visaType } = req.query;
@@ -337,6 +355,49 @@ async function run() {
       } catch (err) {
         console.log(err);
         res.status(500).json({ error: "Server error" });
+      }
+    });
+
+    app.get("/get-file-data", async (req, res) => {
+      try {
+        const { country, visaType } = req.query;
+
+        if (!country || !visaType) {
+          return res
+            .status(400)
+            .json({ error: "country and visaType required" });
+        }
+
+        const file = await fileDataDB.findOne();
+
+        if (!file || !file.fileData) {
+          return res.status(404).json({
+            success: false,
+            message: "Data not found",
+          });
+        }
+
+        const matched = file.fileData.find(
+          (item) =>
+            item.country.toLowerCase() === country.toLowerCase() &&
+            item.visaType.toLowerCase() === visaType.toLowerCase()
+        );
+
+        console.log(matched);
+
+
+        if(!matched){
+           return res.status(404).json({
+             success: false,
+             message: "Not matched data found",
+           });
+        }
+
+        res.send(matched);
+
+      } catch (error) {
+        console.log(error);
+        res.status(500).json({ error: "server error" });
       }
     });
 
