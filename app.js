@@ -38,6 +38,7 @@ async function run() {
     const usersCollection = db.collection("users");
     const formDataDB = db.collection("visa_ui_form_data");
     const fileDataDB = db.collection("visa_ui_file_data");
+    const touristPackage = db.collection("tourist_packages");
 
     app.get("/admin/scholarship-package-management", async (req, res) => {
       const data = await scholarshipPackage.find().toArray();
@@ -214,6 +215,30 @@ async function run() {
 
       res.send(result);
     });
+
+    app.post("/tourist-package",async(req,res)=>{
+      const tourPackage = req.body;
+
+      const result = await touristPackage.insertOne(tourPackage);
+
+      res.send(result);
+    })
+
+    app.get("/tourist-package",async(req,res)=>{
+      const getTourPackage = await touristPackage
+        .find()
+        .limit(3)
+        .sort({ updatedAt: -1 })
+        .toArray();
+      // console.log(getTourPackage);
+      res.send(getTourPackage);
+    })
+    app.get("/all/tourist-package",async(req,res)=>{
+      const getTourPackage = await touristPackage.find().sort({ updatedAt: -1 }).toArray();
+      // console.log(getTourPackage);
+      res.send(getTourPackage);
+    })
+
 
     // application submit on applicationSubmit collections
 
@@ -417,7 +442,7 @@ async function run() {
       res.send(result);
     });
 
-    // applicatoin collection get api
+    // application collection get api
     app.get("/admin/manage-application", async (req, res) => {
       const allApplicationData = await applicationSubmitCollection
         .find()
