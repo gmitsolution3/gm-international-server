@@ -39,6 +39,9 @@ async function run() {
     const formDataDB = db.collection("visa_ui_form_data");
     const fileDataDB = db.collection("visa_ui_file_data");
     const touristPackage = db.collection("tourist_packages");
+    const touristPackageUserBooking = db.collection(
+      "tourist_package_booking_user"
+    );
 
     app.get("/admin/scholarship-package-management", async (req, res) => {
       const data = await scholarshipPackage.find().toArray();
@@ -216,15 +219,15 @@ async function run() {
       res.send(result);
     });
 
-    app.post("/tourist-package",async(req,res)=>{
+    app.post("/tourist-package", async (req, res) => {
       const tourPackage = req.body;
 
       const result = await touristPackage.insertOne(tourPackage);
 
       res.send(result);
-    })
+    });
 
-    app.get("/tourist-package",async(req,res)=>{
+    app.get("/tourist-package", async (req, res) => {
       const getTourPackage = await touristPackage
         .find()
         .limit(3)
@@ -232,31 +235,56 @@ async function run() {
         .toArray();
       // console.log(getTourPackage);
       res.send(getTourPackage);
-    })
-    app.get("/all/tourist-package",async(req,res)=>{
-      const getTourPackage = await touristPackage.find().sort({ updatedAt: -1 }).toArray();
+    });
+
+    
+    app.get("/all/tourist-package", async (req, res) => {
+      const getTourPackage = await touristPackage
+        .find()
+        .sort({ updatedAt: -1 })
+        .toArray();
       // console.log(getTourPackage);
       res.send(getTourPackage);
-    })
+    });
 
-    app.get("/tourist-package/details/:id",async(req,res)=>{
+    app.get("/tourist-package/details/:id", async (req, res) => {
       const id = req.params.id;
       console.log(id);
-      try{
-        const query = {_id: new ObjectId(id)};
+      try {
+        const query = { _id: new ObjectId(id) };
         const result = await touristPackage.findOne(query);
 
-        if(!result){
-          return res.status(404).send({message: "Package not found"});
+        if (!result) {
+          return res.status(404).send({ message: "Package not found" });
         }
 
         res.send(result);
-      }catch (error){
-        console.error("Error fetching package",error)
-        res.status(500).send({message: "Server Error"})
+      } catch (error) {
+        console.error("Error fetching package", error);
+        res.status(500).send({ message: "Server Error" });
       }
-    })
+    });
 
+    app.post("/tourist-package-booking", async (req, res) => {
+      const bookingData = req.body;
+
+      if (!bookingData) {
+        return res.send("font found bookingData");
+      }
+
+      const result = await touristPackageUserBooking.insertOne(bookingData);
+
+      if (!result) {
+        res.send("Something is wrong mongodb not connected successfully");
+      }
+      res.send(result);
+    });
+
+    app.get("/get-tourist-booking-package", async (req, res) => {
+      const allBookingData = await touristPackageUserBooking.find().toArray();
+
+      res.send(allBookingData);
+    });
 
     // application submit on applicationSubmit collections
 
@@ -426,17 +454,14 @@ async function run() {
             item.visaType.toLowerCase() === visaType.toLowerCase()
         );
 
-
-
-        if(!matched){
-           return res.status(404).json({
-             success: false,
-             message: "Not matched data found",
-           });
+        if (!matched) {
+          return res.status(404).json({
+            success: false,
+            message: "Not matched data found",
+          });
         }
 
         res.send(matched);
-
       } catch (error) {
         console.log(error);
         res.status(500).json({ error: "server error" });
