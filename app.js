@@ -239,6 +239,24 @@ async function run() {
       res.send(getTourPackage);
     })
 
+    app.get("/tourist-package/details/:id",async(req,res)=>{
+      const id = req.params.id;
+      console.log(id);
+      try{
+        const query = {_id: new ObjectId(id)};
+        const result = await touristPackage.findOne(query);
+
+        if(!result){
+          return res.status(404).send({message: "Package not found"});
+        }
+
+        res.send(result);
+      }catch (error){
+        console.error("Error fetching package",error)
+        res.status(500).send({message: "Server Error"})
+      }
+    })
+
 
     // application submit on applicationSubmit collections
 
@@ -408,7 +426,6 @@ async function run() {
             item.visaType.toLowerCase() === visaType.toLowerCase()
         );
 
-        console.log(matched);
 
 
         if(!matched){
