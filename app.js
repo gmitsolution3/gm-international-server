@@ -263,7 +263,7 @@ async function run() {
         console.error("Error fetching package", error);
         res.status(500).send({ message: "Server Error" });
       }
-    });
+    }); 
 
     app.post("/tourist-package-booking", async (req, res) => {
       const bookingData = req.body;
@@ -285,6 +285,24 @@ async function run() {
 
       res.send(allBookingData);
     });
+
+    app.get("/get-user-booked-data", async(req,res)=>{
+      const email = req.query.email;
+
+      if(!email){
+        return res.status(500).send({message: "Query not found"});
+      }
+
+      const query = {email : email};
+
+      const userApplication = await touristPackageUserBooking.find(query).toArray();
+
+      if(!userApplication){
+        return res.status(404).send({message: "User application not found"});
+      }
+
+      res.send(userApplication);
+    })
 
     // application submit on applicationSubmit collections
 
