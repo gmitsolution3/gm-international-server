@@ -42,6 +42,7 @@ async function run() {
     const touristPackageUserBooking = db.collection(
       "tourist_package_booking_user"
     );
+    const medicalPackages = db.collection("medical_packages");
 
     app.get("/admin/scholarship-package-management", async (req, res) => {
       const data = await scholarshipPackage.find().toArray();
@@ -340,78 +341,37 @@ async function run() {
       res.send(result);
     });
 
-    // app.post('/submit-form-data', async(req,res)=>{
-    //   const formData = req.body;
 
-    //   if(!formData){
-    //     res.send("data not found");
-    //   }
 
-    //   const formDataResult = await formDataDB.insertOne(formData);
+    // medical apis
 
-    //   if(!formDataResult){
-    //     res.send("data not submit");
-    //   }
+    app.post("/medical-package",async(req,res)=>{
+      const medicalPackage = req.body;
 
-    //   res.send(formDataResult);
-    // })
+      if (!medicalPackage) {
+        return res.send("Data not found");
+      }
 
-    // app.get("/get-form-data", async (req, res) => {
-    //   try {
-    //     const { country, visaType } = req.query;
+      const result = await medicalPackages.insertOne(medicalPackage);
 
-    //     console.log(country, visaType);
+      if(!result){
+        return res.status(404).send({message: "Something is wrong!! Database not connected successfully"});
+      }
 
-    //     if (!country || !visaType) {
-    //       return res
-    //         .status(400)
-    //         .json({ error: "country and visaType required" });
-    //     }
+      res.send(result);
+    })
 
-    //     const form = await formDataDB.findOne(
-    //       {
-    //         formData: {
-    //           $elemMatch: {
-    //             country: new RegExp(`^${country}$`, "i"),
-    //             visaType: new RegExp(`^${visaType}$`, "i"),
-    //           },
-    //         },
-    //       },
-    //       {
-    //         "formData.$": 1,
-    //         _id: 0,
-    //       }
-    //     );
 
-    //     console.log(form);
 
-    //     if (!form) {
-    //       return res.status(404).json({ error: "Form not found" });
-    //     }
 
-    //     return res.send(form);
-    //   } catch (err) {
-    //     console.log(err);
-    //     res.status(500).json({ error: "Server error" });
-    //   }
-    // });
 
-    // app.post("/submit-file-data", async(req,res)=>{
-    //   const fileData = req.body;
 
-    //   if(!fileData){
-    //     res.send("Data not found"),
-    //     console.log("data not found")
-    //   }
 
-    //   const fileDataResult = await fileDataDB.insertOne(fileData);
 
-    //   if(!fileDataResult){
-    //     console.log("data not submit")
-    //     res.send("data not submit")
-    //   }
-    //   res.send(fileDataResult)
-    // })
+
+
+
+
 
     app.get("/get-form-data", async (req, res) => {
       try {
