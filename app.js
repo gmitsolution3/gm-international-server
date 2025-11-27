@@ -239,7 +239,6 @@ async function run() {
       res.send(getTourPackage);
     });
 
-    
     app.get("/all/tourist-package", async (req, res) => {
       const getTourPackage = await touristPackage
         .find()
@@ -265,7 +264,7 @@ async function run() {
         console.error("Error fetching package", error);
         res.status(500).send({ message: "Server Error" });
       }
-    }); 
+    });
 
     app.post("/tourist-package-booking", async (req, res) => {
       const bookingData = req.body;
@@ -288,23 +287,25 @@ async function run() {
       res.send(allBookingData);
     });
 
-    app.get("/get-user-booked-data", async(req,res)=>{
+    app.get("/get-user-booked-data", async (req, res) => {
       const email = req.query.email;
 
-      if(!email){
-        return res.status(500).send({message: "Query not found"});
+      if (!email) {
+        return res.status(500).send({ message: "Query not found" });
       }
 
-      const query = {email : email};
+      const query = { email: email };
 
-      const userApplication = await touristPackageUserBooking.find(query).toArray();
+      const userApplication = await touristPackageUserBooking
+        .find(query)
+        .toArray();
 
-      if(!userApplication){
-        return res.status(404).send({message: "User application not found"});
+      if (!userApplication) {
+        return res.status(404).send({ message: "User application not found" });
       }
 
       res.send(userApplication);
-    })
+    });
 
     // application submit on applicationSubmit collections
 
@@ -342,11 +343,9 @@ async function run() {
       res.send(result);
     });
 
-
-
     // medical apis
 
-    app.post("/medical-package",async(req,res)=>{
+    app.post("/medical-package", async (req, res) => {
       const medicalPackage = req.body;
 
       if (!medicalPackage) {
@@ -355,41 +354,62 @@ async function run() {
 
       const result = await medicalPackages.insertOne(medicalPackage);
 
-      if(!result){
-        return res.status(404).send({message: "Something is wrong!! Database not connected successfully"});
+      if (!result) {
+        return res.status(404).send({
+          message: "Something is wrong!! Database not connected successfully",
+        });
       }
 
       res.send(result);
-    })
+    });
 
-
-
-    app.post("/medical-list",async(req,res)=>{
+    app.post("/medical-list", async (req, res) => {
       const medicalList = req.body;
 
-      
-
-      if(!medicalList) {
+      if (!medicalList) {
         return res.send("Data not found");
       }
 
       const result = await dbMedicalList.insertOne(medicalList);
-      
 
-      if(!result){
-        return res.status(404).send({message: "Something is wong !! Database not connected right now"})
+      if (!result) {
+        return res.status(404).send({
+          message: "Something is wong !! Database not connected right now",
+        });
       }
 
       res.send(result);
-    })
+    });
+
+    // get api
+    app.get("/get-medical-package", async (req, res) => {
+      const homePackage = await medicalPackages
+        .find()
+        .sort({ createdAt: -1 })
+        .limit(3)
+        .toArray();
+
+      if (homePackage.length === 0) {
+        return res.status(404).send("Data not found");
+      }
+
+      res.send(homePackage);
+    });
+
+    app.get("/get-medical-list", async (req, res) => {
+      const medicalList = await dbMedicalList
+        .find()
+        .sort({ createdAt: -1 })
+        .limit(3)
+        .toArray();
 
 
+        if(medicalList.length===0){
+          return res.send(404).send("Data not found");
+        }
 
-
-
-
-
-
+        res.send(medicalList);
+    });
 
     app.get("/get-form-data", async (req, res) => {
       try {
