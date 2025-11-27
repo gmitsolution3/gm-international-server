@@ -43,6 +43,7 @@ async function run() {
       "tourist_package_booking_user"
     );
     const medicalPackages = db.collection("medical_packages");
+    const dbMedicalList = db.collection("medical_list");
 
     app.get("/admin/scholarship-package-management", async (req, res) => {
       const data = await scholarshipPackage.find().toArray();
@@ -363,7 +364,24 @@ async function run() {
 
 
 
+    app.post("/medical-list",async(req,res)=>{
+      const medicalList = req.body;
 
+      
+
+      if(!medicalList) {
+        return res.send("Data not found");
+      }
+
+      const result = await dbMedicalList.insertOne(medicalList);
+      
+
+      if(!result){
+        return res.status(404).send({message: "Something is wong !! Database not connected right now"})
+      }
+
+      res.send(result);
+    })
 
 
 
