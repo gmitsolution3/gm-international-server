@@ -403,12 +403,42 @@ async function run() {
         .limit(3)
         .toArray();
 
+      if (medicalList.length === 0) {
+        return res.send(404).send("Data not found");
+      }
 
-        if(medicalList.length===0){
-          return res.send(404).send("Data not found");
+      res.send(medicalList);
+    });
+
+    app.get("/get-all-medical-list", async (req, res) => {
+      const allMedicalData = await dbMedicalList
+        .find()
+        .sort({ createdAt: -1 })
+        .toArray();
+
+      if (allMedicalData.length === 0) {
+        return res.status(404).send("Data not found");
+      }
+
+      res.send(allMedicalData);
+    });
+
+    app.get("/get-medical-details/:id", async (req, res) => {
+      const id = req.params.id;
+      console.log(id);
+      try {
+        const query = { _id: new ObjectId(id) };
+        const result = await dbMedicalList.findOne(query);
+
+        if (!result) {
+          return res.status(404).send({ message: "Package not found" });
         }
 
-        res.send(medicalList);
+        res.send(result);
+      } catch (error) {
+        console.error("error fetching package", error);
+        res.status(500).send({ message: "server error" });
+      }
     });
 
     app.get("/get-form-data", async (req, res) => {
