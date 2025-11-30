@@ -396,6 +396,34 @@ async function run() {
       res.send(homePackage);
     });
 
+
+    app.get("/get-medical-all-package",async(req,res)=>{
+      const allPackages = await medicalPackages.find().sort({createdAt: -1}).toArray();
+
+      if(allPackages.length ===0){
+        return res.status(404).send("Data not found");
+      }
+
+      res.send(allPackages);
+    });
+
+    app.get("/get-medical-package-details/:id",async(req,res)=>{
+      const id = req.params.id;
+      try{
+        const query = {_id: new ObjectId(id)};
+        const result = await medicalPackages.findOne(query);
+
+        if(!result) {
+          return res.status(404).send({message: "Package not found"});
+        }
+        res.send(result);
+      }catch(err){
+         console.error("error fetching package", error);
+         res.status(500).send({ message: "server error" });
+      }
+    });
+
+
     app.get("/get-medical-list", async (req, res) => {
       const medicalList = await dbMedicalList
         .find()
