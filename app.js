@@ -45,6 +45,10 @@ async function run() {
     const medicalPackages = db.collection("medical_packages");
     const dbMedicalList = db.collection("medical_list");
 
+    const medicalAppointmentForm = db.collection(
+      "medical_appointment_form_by_users"
+    );
+
     app.get("/admin/scholarship-package-management", async (req, res) => {
       const data = await scholarshipPackage.find().toArray();
 
@@ -380,6 +384,20 @@ async function run() {
 
       res.send(result);
     });
+
+    app.post("/medical_appointment_form",async(req,res)=>{
+      const formData = req.body;
+
+      if(!formData){
+        return res.send("Data not found");
+      }
+      const result = await medicalAppointmentForm.insertOne(formData);
+      if(!result){
+        return res.status(404).send({message : "Something is wong!! form data not inserted"});
+      }
+
+      res.send(result);
+    })
 
     // get api
     app.get("/get-medical-package", async (req, res) => {
