@@ -385,19 +385,73 @@ async function run() {
       res.send(result);
     });
 
-    app.post("/medical_appointment_form",async(req,res)=>{
+    app.post("/medical_appointment_form", async (req, res) => {
       const formData = req.body;
 
-      if(!formData){
+      if (!formData) {
         return res.send("Data not found");
       }
       const result = await medicalAppointmentForm.insertOne(formData);
-      if(!result){
-        return res.status(404).send({message : "Something is wong!! form data not inserted"});
+      if (!result) {
+        return res
+          .status(404)
+          .send({ message: "Something is wong!! form data not inserted" });
       }
 
       res.send(result);
-    })
+    });
+
+    app.get("/get-medical-appointment-form", async (req, res) => {
+      const email = req.query.email;
+      if (!email) {
+        return res.status(500).send({ message: "Email is not exit" });
+      }
+      const query = { createdBy: email };
+
+      const appointmentForm = await medicalAppointmentForm
+        .find(query)
+        .toArray();
+
+      if (appointmentForm.length === 0) {
+        return res
+          .status(404)
+          .send({ message: "Something is wrong!! Server is not connected" });
+      }
+
+      res.send(appointmentForm);
+    });
+
+   app.patch("/update_medical_appointment_form/:id", async (req, res) => {
+     try {
+       const id = req.params.id;
+       const updatedData = { ...req.body };
+
+       delete updatedData._id;
+
+       if (!updatedData || Object.keys(updatedData).length === 0) {
+         return res.status(400).json({ message: "No fields to update" });
+       }
+
+       const filter = { _id: new ObjectId(id) };
+       const updateDoc = { $set: updatedData };
+
+       const result = await medicalAppointmentForm.updateOne(filter, updateDoc);
+
+       if (result.matchedCount === 0) {
+         return res.status(404).json({ message: "Application not found" });
+       }
+
+       res.status(200).json({
+         message: "Application updated successfully",
+         modifiedCount: result.modifiedCount,
+       });
+     } catch (error) {
+       console.error("Error updating application:", error);
+       res
+         .status(500)
+         .json({ message: "Internal server error", error: error.message });
+     }
+   });
 
     // get api
     app.get("/get-medical-package", async (req, res) => {
@@ -414,33 +468,34 @@ async function run() {
       res.send(homePackage);
     });
 
+    app.get("/get-medical-all-package", async (req, res) => {
+      const allPackages = await medicalPackages
+        .find()
+        .sort({ createdAt: -1 })
+        .toArray();
 
-    app.get("/get-medical-all-package",async(req,res)=>{
-      const allPackages = await medicalPackages.find().sort({createdAt: -1}).toArray();
-
-      if(allPackages.length ===0){
+      if (allPackages.length === 0) {
         return res.status(404).send("Data not found");
       }
 
       res.send(allPackages);
     });
 
-    app.get("/get-medical-package-details/:id",async(req,res)=>{
+    app.get("/get-medical-package-details/:id", async (req, res) => {
       const id = req.params.id;
-      try{
-        const query = {_id: new ObjectId(id)};
+      try {
+        const query = { _id: new ObjectId(id) };
         const result = await medicalPackages.findOne(query);
 
-        if(!result) {
-          return res.status(404).send({message: "Package not found"});
+        if (!result) {
+          return res.status(404).send({ message: "Package not found" });
         }
         res.send(result);
-      }catch(err){
-         console.error("error fetching package", error);
-         res.status(500).send({ message: "server error" });
+      } catch (err) {
+        console.error("error fetching package", error);
+        res.status(500).send({ message: "server error" });
       }
     });
-
 
     app.get("/get-medical-list", async (req, res) => {
       const medicalList = await dbMedicalList
