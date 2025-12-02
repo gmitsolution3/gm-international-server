@@ -49,6 +49,8 @@ async function run() {
       "medical_appointment_form_by_users"
     );
 
+    const dbCompany = db.collection("company_list");
+
     app.get("/admin/scholarship-package-management", async (req, res) => {
       const data = await scholarshipPackage.find().toArray();
 
@@ -541,6 +543,72 @@ async function run() {
         res.status(500).send({ message: "server error" });
       }
     });
+
+
+
+    app.post('/add-company',async(req,res)=>{
+      const companyData = req.body;
+
+      if(!companyData){
+        return res.status(500).send({message: "Data not found"});
+      }
+
+      const result = await dbCompany.insertOne(companyData);
+
+      if(!result){
+        return res.status(404).send("Data not inserted!! Maybe db not connected yet!!");
+      }
+
+      res.send(result);
+
+    })
+
+    app.get("/home-page-company",async(req,res)=>{
+      const homePageCompany = await dbCompany.find().sort({ createdAt : -1}).limit(3).toArray();
+
+      if(homePageCompany.length===0){
+        return res.status(404).send("Data not found");
+      }
+
+      res.send(homePageCompany);
+    })
+    app.get("/all-company", async (req, res) => {
+      const allCompany = await dbCompany
+        .find()
+        .sort({ createdAt: -1 })
+        .toArray();
+
+      if (allCompany.length === 0) {
+        return res.status(404).send("Data not found");
+      }
+
+      res.send(allCompany);
+    });
+
+
+    app.get("/get-company/:id", async(req,res)=>{
+      const id = req.params.id;
+
+
+      if(!id) return res.status(500).send("Id not found");
+
+      try{
+        const query = {_id: new ObjectId(id)};
+
+        const result = await dbCompany.findOne(query);
+
+        if(!result){
+          return res.status(404).send({message: "Company Package not found"})
+        }
+        res.send(result);
+      }catch(err){
+        console.error({ message: `find error ${err}` });
+      }
+    });
+
+
+
+
 
     app.get("/get-form-data", async (req, res) => {
       try {
