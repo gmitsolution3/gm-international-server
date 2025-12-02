@@ -51,6 +51,8 @@ async function run() {
 
     const dbCompany = db.collection("company_list");
 
+    const businessApplicationForm = db.collection("business_application_form");
+
     app.get("/admin/scholarship-package-management", async (req, res) => {
       const data = await scholarshipPackage.find().toArray();
 
@@ -423,37 +425,40 @@ async function run() {
       res.send(appointmentForm);
     });
 
-   app.patch("/update_medical_appointment_form/:id", async (req, res) => {
-     try {
-       const id = req.params.id;
-       const updatedData = { ...req.body };
+    app.patch("/update_medical_appointment_form/:id", async (req, res) => {
+      try {
+        const id = req.params.id;
+        const updatedData = { ...req.body };
 
-       delete updatedData._id;
+        delete updatedData._id;
 
-       if (!updatedData || Object.keys(updatedData).length === 0) {
-         return res.status(400).json({ message: "No fields to update" });
-       }
+        if (!updatedData || Object.keys(updatedData).length === 0) {
+          return res.status(400).json({ message: "No fields to update" });
+        }
 
-       const filter = { _id: new ObjectId(id) };
-       const updateDoc = { $set: updatedData };
+        const filter = { _id: new ObjectId(id) };
+        const updateDoc = { $set: updatedData };
 
-       const result = await medicalAppointmentForm.updateOne(filter, updateDoc);
+        const result = await medicalAppointmentForm.updateOne(
+          filter,
+          updateDoc
+        );
 
-       if (result.matchedCount === 0) {
-         return res.status(404).json({ message: "Application not found" });
-       }
+        if (result.matchedCount === 0) {
+          return res.status(404).json({ message: "Application not found" });
+        }
 
-       res.status(200).json({
-         message: "Application updated successfully",
-         modifiedCount: result.modifiedCount,
-       });
-     } catch (error) {
-       console.error("Error updating application:", error);
-       res
-         .status(500)
-         .json({ message: "Internal server error", error: error.message });
-     }
-   });
+        res.status(200).json({
+          message: "Application updated successfully",
+          modifiedCount: result.modifiedCount,
+        });
+      } catch (error) {
+        console.error("Error updating application:", error);
+        res
+          .status(500)
+          .json({ message: "Internal server error", error: error.message });
+      }
+    });
 
     // get api
     app.get("/get-medical-package", async (req, res) => {
@@ -544,34 +549,37 @@ async function run() {
       }
     });
 
-
-
-    app.post('/add-company',async(req,res)=>{
+    app.post("/add-company", async (req, res) => {
       const companyData = req.body;
 
-      if(!companyData){
-        return res.status(500).send({message: "Data not found"});
+      if (!companyData) {
+        return res.status(500).send({ message: "Data not found" });
       }
 
       const result = await dbCompany.insertOne(companyData);
 
-      if(!result){
-        return res.status(404).send("Data not inserted!! Maybe db not connected yet!!");
+      if (!result) {
+        return res
+          .status(404)
+          .send("Data not inserted!! Maybe db not connected yet!!");
       }
 
       res.send(result);
+    });
 
-    })
+    app.get("/home-page-company", async (req, res) => {
+      const homePageCompany = await dbCompany
+        .find()
+        .sort({ createdAt: -1 })
+        .limit(3)
+        .toArray();
 
-    app.get("/home-page-company",async(req,res)=>{
-      const homePageCompany = await dbCompany.find().sort({ createdAt : -1}).limit(3).toArray();
-
-      if(homePageCompany.length===0){
+      if (homePageCompany.length === 0) {
         return res.status(404).send("Data not found");
       }
 
       res.send(homePageCompany);
-    })
+    });
     app.get("/all-company", async (req, res) => {
       const allCompany = await dbCompany
         .find()
@@ -585,30 +593,57 @@ async function run() {
       res.send(allCompany);
     });
 
-
-    app.get("/get-company/:id", async(req,res)=>{
+    app.get("/get-company/:id", async (req, res) => {
       const id = req.params.id;
 
+      if (!id) return res.status(500).send("Id not found");
 
-      if(!id) return res.status(500).send("Id not found");
-
-      try{
-        const query = {_id: new ObjectId(id)};
+      try {
+        const query = { _id: new ObjectId(id) };
 
         const result = await dbCompany.findOne(query);
 
-        if(!result){
-          return res.status(404).send({message: "Company Package not found"})
+        if (!result) {
+          return res.status(404).send({ message: "Company Package not found" });
         }
         res.send(result);
-      }catch(err){
+      } catch (err) {
         console.error({ message: `find error ${err}` });
       }
     });
 
+    app.post("/business-submit-form", async (req, res) => {
+      const formData = req.body;
 
+      const result = await businessApplicationForm.insertOne(formData);
 
+      if (!result) {
+        return res.status(404).send({ message: "Data not inserted" });
+      }
 
+      res.send(result);
+    });
+
+    app.get("/get-user-application", async (req, res) => {
+      const email = req.query.email;
+
+      if (!email) {
+        return res.status(500).send({ message: "email is require" });
+      }
+
+      const query = { createdBy: email };
+
+      const result = await businessApplicationForm
+        .find(query)
+        .sort({ createdAt: -1 })
+        .toArray();
+
+        if(result.length ===0){
+          return res.status(404).send({message: "Data not submit yet!! try again"});
+        }
+
+        res.send(result);
+    });
 
     app.get("/get-form-data", async (req, res) => {
       try {
