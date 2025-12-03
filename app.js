@@ -612,6 +612,29 @@ async function run() {
       }
     });
 
+    app.delete("/delete-company/:id", async (req, res) => {
+      try {
+        const id = req.params.id;
+
+        if (!id) {
+          return res.status(400).json({ message: "Invalid ID" });
+        }
+
+        const filter = { _id: new ObjectId(id) };
+
+        const result = await dbCompany.deleteOne(filter);
+
+        if (result.deletedCount === 0) {
+          return res.status(404).json({ message: "Company not found" });
+        }
+
+        res.status(200).json({ message: "Company deleted successfully" });
+      } catch (error) {
+        console.error("Error deleting company:", error);
+        res.status(500).json({ message: "Internal server error" });
+      }
+    });
+
     app.post("/business-submit-form", async (req, res) => {
       const formData = req.body;
 
@@ -638,17 +661,80 @@ async function run() {
         .sort({ createdAt: -1 })
         .toArray();
 
-        if(result.length ===0){
-          return res.status(404).send({message: "Data not submit yet!! try again"});
-        }
+      if (result.length === 0) {
+        return res
+          .status(404)
+          .send({ message: "Data not submit yet!! try again" });
+      }
 
-        res.send(result);
+      res.send(result);
     });
 
-    app.patch("/update-business-form/:id",async(req,res)=>{
-      try{
+    app.get("/get-business-all-applications", async (req, res) => {
+      const result = await businessApplicationForm
+        .find()
+        .sort({ createdAt: -1 })
+        .toArray();
+      if (result.length === 0) {
+        return res.status(400).send({ message: "Data not found yet!" });
+      }
+      res.send(result);
+    });
+
+    // approved api
+    app.patch("/approve-business-application/:id", async (req, res) => {
+      try {
         const id = req.params.id;
-        const updatedData = {...req.body };
+
+        const result = await businessApplicationForm.updateOne(
+          { _id: new ObjectId(id) },
+          {
+            $set: {
+              applicationStatus: "approved",
+              updatedAt: new Date(),
+            },
+          }
+        );
+
+        if (result.modifiedCount === 0) {
+          return res.status(404).json({ message: "Applicant not found" });
+        }
+
+        res.json({ message: "Application approved" });
+      } catch (err) {
+        res.status(500).json({ message: "Internal Server Error" });
+      }
+    });
+
+    // reject api
+    app.patch("/reject-business-application/:id", async (req, res) => {
+      try {
+        const id = req.params.id;
+
+        const result = await businessApplicationForm.updateOne(
+          { _id: new ObjectId(id) },
+          {
+            $set: {
+              applicationStatus: "rejected",
+              updatedAt: new Date(),
+            },
+          }
+        );
+
+        if (result.modifiedCount === 0) {
+          return res.status(404).json({ message: "Applicant not found" });
+        }
+
+        res.json({ message: "Application rejected" });
+      } catch (err) {
+        res.status(500).json({ message: "Internal Server Error" });
+      }
+    });
+
+    app.patch("/update-business-form/:id", async (req, res) => {
+      try {
+        const id = req.params.id;
+        const updatedData = { ...req.body };
 
         delete updatedData._id;
 
@@ -656,25 +742,29 @@ async function run() {
           return res.status(400).json({ message: "No fields to update" });
         }
 
-        const filter = {_id: new ObjectId(id)};
-        const updateDoc = {$set : updatedData};
+        const filter = { _id: new ObjectId(id) };
+        const updateDoc = { $set: updatedData };
 
-        const result = await businessApplicationForm.updateOne(filter, updateDoc);
+        const result = await businessApplicationForm.updateOne(
+          filter,
+          updateDoc
+        );
 
-        if(result.matchedCount===0){
-          return res.status(404).json({message : "Application not found"});
+        if (result.matchedCount === 0) {
+          return res.status(404).json({ message: "Application not found" });
         }
 
         res.status(200).json({
           message: "Application updated Successfully",
           modifiedCount: result.modifiedCount,
-        })
-
-      }catch(err){
-        console.log("Error updating application : ", err)
-        res.status(500).json({message: "Internal server error", err: err.message})
+        });
+      } catch (err) {
+        console.log("Error updating application : ", err);
+        res
+          .status(500)
+          .json({ message: "Internal server error", err: err.message });
       }
-    })
+    });
 
     app.get("/get-form-data", async (req, res) => {
       try {
