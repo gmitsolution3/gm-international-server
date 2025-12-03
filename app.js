@@ -645,6 +645,37 @@ async function run() {
         res.send(result);
     });
 
+    app.patch("/update-business-form/:id",async(req,res)=>{
+      try{
+        const id = req.params.id;
+        const updatedData = {...req.body };
+
+        delete updatedData._id;
+
+        if (!updatedData || Object.keys(updatedData).length === 0) {
+          return res.status(400).json({ message: "No fields to update" });
+        }
+
+        const filter = {_id: new ObjectId(id)};
+        const updateDoc = {$set : updatedData};
+
+        const result = await businessApplicationForm.updateOne(filter, updateDoc);
+
+        if(result.matchedCount===0){
+          return res.status(404).json({message : "Application not found"});
+        }
+
+        res.status(200).json({
+          message: "Application updated Successfully",
+          modifiedCount: result.modifiedCount,
+        })
+
+      }catch(err){
+        console.log("Error updating application : ", err)
+        res.status(500).json({message: "Internal server error", err: err.message})
+      }
+    })
+
     app.get("/get-form-data", async (req, res) => {
       try {
         const { country, visaType } = req.query;
