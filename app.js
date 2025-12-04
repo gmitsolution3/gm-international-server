@@ -52,6 +52,7 @@ async function run() {
     const dbCompany = db.collection("company_list");
 
     const businessApplicationForm = db.collection("business_application_form");
+    const dbBusinessDeal = db.collection("business_deal_form");
 
     app.get("/admin/scholarship-package-management", async (req, res) => {
       const data = await scholarshipPackage.find().toArray();
@@ -861,6 +862,133 @@ async function run() {
         .find()
         .toArray();
       res.send(allApplicationData);
+    });
+
+    app.post("/submit-business-deal", async (req, res) => {
+      const businessDealData = req.body;
+
+      if (!businessDealData) {
+        return res.status(400).send("Data not't found");
+      }
+
+      const result = await dbBusinessDeal.insertOne(businessDealData);
+
+      if (!result) {
+        return res
+          .status(404)
+          .send({ message: "Data not inserted!! Something was wrong" });
+      }
+
+      res.send(result);
+    });
+
+    app.get("/get-business-deal", async (req, res) => {
+      const result = await dbBusinessDeal
+        .find()
+        .sort({ createdAt: -1 })
+        .toArray();
+      if (result.length === 0) {
+        return res.status(404).send({ message: "Data not found in the db" });
+      }
+
+      res.send(result);
+    });
+
+    // get user business deal
+    app.get("/get-user-business-deal", async (req, res) => {
+      const email = req.query.email;
+
+      if (!email) {
+        return res.status(500).send({ message: "email is require" });
+      }
+
+      const query = { createdBy: email };
+
+      const result = await dbBusinessDeal
+        .find(query)
+        .sort({ createdAt: -1 })
+        .toArray();
+
+      if (result.length === 0) {
+        return res
+          .status(404)
+          .send({ message: "Data not submit yet!! try again" });
+      }
+
+      res.send(result);
+    });
+
+    // approved business deal
+    app.patch("/approve-business-deal/:id", async (req, res) => {
+      try {
+        const id = req.params.id;
+
+        const result = await dbBusinessDeal.updateOne(
+          { _id: new ObjectId(id) },
+          {
+            $set: {
+              applicationStatus: "approved",
+              updatedAt: new Date(),
+            },
+          }
+        );
+
+        if (result.modifiedCount === 0) {
+          return res.status(404).json({ message: "Applicant not found" });
+        }
+
+        res.json({ message: "Application approved" });
+      } catch (err) {
+        res.status(500).json({ message: "Internal Server Error" });
+      }
+    });
+
+    // reject business deal
+    app.patch("/reject-business-deal/:id", async (req, res) => {
+      try {
+        const id = req.params.id;
+
+        const result = await dbBusinessDeal.updateOne(
+          { _id: new ObjectId(id) },
+          {
+            $set: {
+              applicationStatus: "rejected",
+              updatedAt: new Date(),
+            },
+          }
+        );
+
+        if (result.modifiedCount === 0) {
+          return res.status(404).json({ message: "Applicant not found" });
+        }
+
+        res.json({ message: "Application rejected" });
+      } catch (err) {
+        res.status(500).json({ message: "Internal Server Error" });
+      }
+    });
+
+    app.delete("/delete-deal/:id", async (req, res) => {
+      try {
+        const id = req.params.id;
+
+        if (!id) {
+          return res.status(400).json({ message: "Invalid ID" });
+        }
+
+        const filter = { _id: new ObjectId(id) };
+
+        const result = await dbBusinessDeal.deleteOne(filter);
+
+        if (result.deletedCount === 0) {
+          return res.status(404).json({ message: "Company not found" });
+        }
+
+        res.status(200).json({ message: "Company deleted successfully" });
+      } catch (error) {
+        console.error("Error deleting company:", error);
+        res.status(500).json({ message: "Internal server error" });
+      }
     });
 
     console.log("Connected to MongoDB Atlas successfully!");
