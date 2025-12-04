@@ -948,6 +948,17 @@ async function run() {
       res.send(allPackage);
     });
 
+    app.get("/get-homepage-business-package",async(req,res)=>{
+
+      const query = {packageStatus: "active"}
+      const packages = await dbBusinessPackage.find(query).sort({createdAt: -1}).toArray();
+      if(packages.length===0) {
+        return res.status(404).send({message: "Database not connected right now! try again letter"});
+      }
+
+      res.send(packages);
+    })
+
     // PATCH: Toggle Package Status
     app.patch("/toggle-business-package-status/:id", async (req, res) => {
       try {
@@ -988,7 +999,6 @@ async function run() {
         res.status(500).json({ message: "Internal Server Error" });
       }
     });
-
 
     // approved business deal
     app.patch("/approve-business-deal/:id", async (req, res) => {
