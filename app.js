@@ -53,6 +53,7 @@ async function run() {
 
     const businessApplicationForm = db.collection("business_application_form");
     const dbBusinessDeal = db.collection("business_deal_form");
+    const dbBusinessPackage = db.collection("business-package");
 
     app.get("/admin/scholarship-package-management", async (req, res) => {
       const data = await scholarshipPackage.find().toArray();
@@ -917,6 +918,77 @@ async function run() {
 
       res.send(result);
     });
+
+    app.post("/post-business-package", async (req, res) => {
+      const packageData = req.body;
+      if (!packageData) {
+        return res.status(400).send({ message: "Package Data not found" });
+      }
+
+      const result = await dbBusinessPackage.insertOne(packageData);
+
+      if (!result) {
+        return res
+          .status(404)
+          .send({ message: "Db not connected!! Try again" });
+      }
+
+      res.send(result);
+    });
+
+    app.get("/get-all-business-package", async (req, res) => {
+      const allPackage = await dbBusinessPackage
+        .find()
+        .sort({ createdAt: -1 })
+        .toArray();
+      if (allPackage.length === 0) {
+        return res.status(404).send({ message: "Package not found" });
+      }
+
+      res.send(allPackage);
+    });
+
+    // PATCH: Toggle Package Status
+    app.patch("/toggle-business-package-status/:id", async (req, res) => {
+      try {
+        const id = req.params.id;
+
+        // Get current package
+        const current = await dbBusinessPackage.findOne({
+          _id: new ObjectId(id),
+        });
+
+        if (!current) {
+          return res.status(404).json({ message: "Package not found" });
+        }
+
+        // **TOGGLE LOGIC CORRECTION:** Use current.packageStatus
+        const newStatus =
+          current.packageStatus === "active" ? "deactivate" : "active";
+
+        const result = await dbBusinessPackage.updateOne(
+          { _id: new ObjectId(id) },
+          {
+            $set: {
+              packageStatus: newStatus,
+              updatedAt: new Date(),
+            },
+          }
+        );
+
+        if (result.modifiedCount === 0) {
+          return res.status(400).json({ message: "No changes applied" });
+        }
+
+        res.json({
+          message: `Status updated to ${newStatus}`,
+          newStatus,
+        });
+      } catch (err) {
+        res.status(500).json({ message: "Internal Server Error" });
+      }
+    });
+
 
     // approved business deal
     app.patch("/approve-business-deal/:id", async (req, res) => {
