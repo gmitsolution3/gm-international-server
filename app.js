@@ -951,13 +951,50 @@ async function run() {
     app.get("/get-homepage-business-package",async(req,res)=>{
 
       const query = {packageStatus: "active"}
-      const packages = await dbBusinessPackage.find(query).sort({createdAt: -1}).toArray();
+      const packages = await dbBusinessPackage.find(query).limit(3).sort({createdAt: -1}).toArray();
       if(packages.length===0) {
         return res.status(404).send({message: "Database not connected right now! try again letter"});
       }
 
       res.send(packages);
     })
+    app.get("/get-business-packages", async (req, res) => {
+      const query = { packageStatus: "active" };
+      const packages = await dbBusinessPackage
+        .find(query)
+        .sort({ createdAt: -1 })
+        .toArray();
+      if (packages.length === 0) {
+        return res
+          .status(404)
+          .send({
+            message: "Database not connected right now! try again letter",
+          });
+      }
+
+      res.send(packages);
+    });
+
+    app.get("/get-business-details/:id", async (req, res) => {
+      const id = req.params.id;
+
+      if (!id) return res.status(500).send("Id not found");
+
+      try {
+        const query = { _id: new ObjectId(id) };
+
+        const result = await dbBusinessPackage.findOne(query);
+
+        if (!result) {
+          return res.status(404).send({ message: "Company Package not found" });
+        }
+        res.send(result);
+      } catch (err) {
+        console.error({ message: `find error ${err}` });
+        res.send({ message: `find error ${err}` });
+      }
+    });
+
 
     // PATCH: Toggle Package Status
     app.patch("/toggle-business-package-status/:id", async (req, res) => {
