@@ -590,7 +590,7 @@ async function run() {
 
       if (allCompany.length === 0) {
         return res.status(404).send("Data not found");
-      }
+      }   
 
       res.send(allCompany);
     });
@@ -958,6 +958,8 @@ async function run() {
 
       res.send(packages);
     })
+
+    
     app.get("/get-business-packages", async (req, res) => {
       const query = { packageStatus: "active" };
       const packages = await dbBusinessPackage
