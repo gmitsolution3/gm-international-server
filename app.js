@@ -80,7 +80,7 @@ async function run() {
       if (!email) {
         return res.send({ status: "No applications found" });
       }
-      const query = { email: email };
+      const query = { createdBy: email };
       const applications = await applicationSubmitCollection
         .find(query)
         .toArray();
