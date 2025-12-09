@@ -83,7 +83,7 @@ async function run() {
       const query = { createdBy: email };
       const applications = await applicationSubmitCollection
         .find(query)
-        .sort({createdBy: -1})
+        .sort({ createdBy: -1 })
         .toArray();
       if (applications.length === 0) {
         return res.send({ status: "No applications found" });
@@ -125,7 +125,6 @@ async function run() {
         const id = req.params.id;
         const updatedData = { ...req.body };
 
-        // 🔥 Make sure _id field never goes to MongoDB update
         delete updatedData._id;
 
         if (!updatedData || Object.keys(updatedData).length === 0) {
@@ -428,6 +427,19 @@ async function run() {
       res.send(appointmentForm);
     });
 
+    app.get("/get-medical-all-appointment-forms", async (req, res) => {
+      const allAppointmentForm = await medicalAppointmentForm
+        .find()
+        .sort({ createdAt: -1 })
+        .toArray();
+      if (allAppointmentForm.length === 0) {
+        return res
+          .status(404)
+          .send({ message: "Something is wrong!! Server is not connected" });
+      }
+      res.send(allAppointmentForm);
+    });
+
     app.patch("/update_medical_appointment_form/:id", async (req, res) => {
       try {
         const id = req.params.id;
@@ -552,6 +564,77 @@ async function run() {
       }
     });
 
+    // update status api
+    app.patch("/update-medical-appointments-status/:id", async (req, res) => {
+      try {
+        const id = req.params.id;
+
+        // Make sure ID is valid
+        if (!ObjectId.isValid(id)) {
+          return res.status(400).json({ message: "Invalid ID format" });
+        }
+
+        const updatedData = { ...req.body };
+
+        delete updatedData._id;
+
+        if (!updatedData || Object.keys(updatedData).length === 0) {
+          return res.status(400).json({ message: "No fields to update" });
+        }
+
+        const filter = { _id: new ObjectId(id) };
+        const updateDoc = { $set: updatedData };
+
+        const result = await medicalAppointmentForm.updateOne(
+          filter,
+          updateDoc
+        );
+
+        if (result.matchedCount === 0) {
+          return res.status(404).json({ message: "Appointment not found" });
+        }
+
+        res.status(200).json({
+          message: "Appointment updated successfully",
+          modifiedCount: result.modifiedCount,
+        });
+      } catch (error) {
+        console.error("Error updating appointment:", error);
+        res
+          .status(500)
+          .json({ message: "Internal server error", error: error.message });
+      }
+    });
+
+    app.delete("/delete-medical-appointments/:id", async (req, res) => {
+      try {
+        const id = req.params.id;
+
+        if (!ObjectId.isValid(id)) {
+          return res.status(400).json({ message: "Invalid ID format" });
+        }
+
+        const result = await medicalAppointmentForm.deleteOne({
+          _id: new ObjectId(id),
+        });
+
+        if (result.deletedCount === 0) {
+          return res.status(404).json({ message: "Appointment not found" });
+        }
+
+        res.status(200).json({
+          message: "Appointment deleted successfully",
+          deletedId: id,
+        });
+      } catch (error) {
+        console.error("Error deleting appointment:", error);
+        res.status(500).json({
+          message: "Internal server error",
+          error: error.message,
+        });
+      }
+    });
+
     app.post("/add-company", async (req, res) => {
       const companyData = req.body;
 
@@ -591,7 +674,7 @@ async function run() {
 
       if (allCompany.length === 0) {
         return res.status(404).send("Data not found");
-      }   
+      }
 
       res.send(allCompany);
     });
@@ -949,18 +1032,22 @@ async function run() {
       res.send(allPackage);
     });
 
-    app.get("/get-homepage-business-package",async(req,res)=>{
-
-      const query = {packageStatus: "active"}
-      const packages = await dbBusinessPackage.find(query).limit(3).sort({createdAt: -1}).toArray();
-      if(packages.length===0) {
-        return res.status(404).send({message: "Database not connected right now! try again letter"});
+    app.get("/get-homepage-business-package", async (req, res) => {
+      const query = { packageStatus: "active" };
+      const packages = await dbBusinessPackage
+        .find(query)
+        .limit(3)
+        .sort({ createdAt: -1 })
+        .toArray();
+      if (packages.length === 0) {
+        return res.status(404).send({
+          message: "Database not connected right now! try again letter",
+        });
       }
 
       res.send(packages);
-    })
+    });
 
-    
     app.get("/get-business-packages", async (req, res) => {
       const query = { packageStatus: "active" };
       const packages = await dbBusinessPackage
@@ -968,11 +1055,9 @@ async function run() {
         .sort({ createdAt: -1 })
         .toArray();
       if (packages.length === 0) {
-        return res
-          .status(404)
-          .send({
-            message: "Database not connected right now! try again letter",
-          });
+        return res.status(404).send({
+          message: "Database not connected right now! try again letter",
+        });
       }
 
       res.send(packages);
@@ -997,7 +1082,6 @@ async function run() {
         res.send({ message: `find error ${err}` });
       }
     });
-
 
     // PATCH: Toggle Package Status
     app.patch("/toggle-business-package-status/:id", async (req, res) => {
