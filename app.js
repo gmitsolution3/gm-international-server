@@ -292,9 +292,153 @@ async function run() {
     });
 
     app.get("/get-tourist-booking-package", async (req, res) => {
-      const allBookingData = await touristPackageUserBooking.find().toArray();
+      const allBookingData = await touristPackageUserBooking
+        .find()
+        .sort({ createdAt: -1 })
+        .toArray();
 
       res.send(allBookingData);
+    });
+
+    // update tourist booking status api
+    app.patch("/update-tourist-booking-status/:id", async (req, res) => {
+      try {
+        const id = req.params.id;
+
+        // Make sure ID is valid
+        if (!ObjectId.isValid(id)) {
+          return res.status(400).json({ message: "Invalid ID format" });
+        }
+
+        const updatedData = { ...req.body };
+
+        delete updatedData._id;
+
+        if (!updatedData || Object.keys(updatedData).length === 0) {
+          return res.status(400).json({ message: "No fields to update" });
+        }
+
+        const filter = { _id: new ObjectId(id) };
+        const updateDoc = { $set: updatedData };
+
+        const result = await touristPackageUserBooking.updateOne(
+          filter,
+          updateDoc
+        );
+
+        if (result.matchedCount === 0) {
+          return res.status(404).json({ message: "Appointment not found" });
+        }
+
+        res.status(200).json({
+          message: "Appointment updated successfully",
+          modifiedCount: result.modifiedCount,
+        });
+      } catch (error) {
+        console.error("Error updating appointment:", error);
+        res
+          .status(500)
+          .json({ message: "Internal server error", error: error.message });
+      }
+    });
+
+    // update tourist packages
+    app.patch("/update-tourist-package/:id", async (req, res) => {
+      try {
+        const id = req.params.id;
+
+        if (!ObjectId.isValid(id)) {
+          return res.status(400).json({ message: "Invalid ID format" });
+        }
+
+        const updatedData = { ...req.body };
+        delete updatedData._id;
+
+        if (!updatedData || Object.keys(updatedData).length === 0) {
+          return res.status(400).json({ message: "No fields to update" });
+        }
+
+        const filter = { _id: new ObjectId(id) };
+        const updateDoc = { $set: updatedData };
+
+        const result = await touristPackage.updateOne(
+          filter,
+          updateDoc
+        );
+
+        if (result.matchedCount === 0) {
+          return res.status(404).json({ message: "Package not found" });
+        }
+
+        res.status(200).json({
+          message: "Package updated successfully",
+          modifiedCount: result.modifiedCount,
+        });
+      } catch (error) {
+        console.error("Error updating package:", error);
+        res.status(500).json({
+          message: "Internal server error",
+          error: error.message,
+        });
+      }
+    });
+
+    app.delete("/delete-tourist-package/:id", async (req, res) => {
+      try {
+        const id = req.params.id;
+
+        if (!ObjectId.isValid(id)) {
+          return res.status(400).json({ message: "Invalid ID format" });
+        }
+
+        const result = await touristPackage.deleteOne({
+          _id: new ObjectId(id),
+        });
+
+        if (result.deletedCount === 0) {
+          return res.status(404).json({ message: "Appointment not found" });
+        }
+
+        res.status(200).json({
+          message: "Appointment deleted successfully",
+          deletedId: id,
+        });
+      } catch (error) {
+        console.error("Error deleting appointment:", error);
+        res.status(500).json({
+          message: "Internal server error",
+          error: error.message,
+        });
+      }
+    });
+
+    app.delete("/delete-tourist-booking/:id", async (req, res) => {
+      try {
+        const id = req.params.id;
+
+        if (!ObjectId.isValid(id)) {
+          return res.status(400).json({ message: "Invalid ID format" });
+        }
+
+        const result = await touristPackageUserBooking.deleteOne({
+          _id: new ObjectId(id),
+        });
+
+        if (result.deletedCount === 0) {
+          return res.status(404).json({ message: "Appointment not found" });
+        }
+
+        res.status(200).json({
+          message: "Appointment deleted successfully",
+          deletedId: id,
+        });
+      } catch (error) {
+        console.error("Error deleting appointment:", error);
+        res.status(500).json({
+          message: "Internal server error",
+          error: error.message,
+        });
+      }
     });
 
     app.get("/get-user-booked-data", async (req, res) => {
