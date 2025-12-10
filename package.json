@@ -1,4 +1,11 @@
 {
+  "name": "gm_international_server",
+  "version": "1.0.0",
+  "main": "app.js",
+  "scripts": {
+    "start": "node app.js",
+    "build": "echo \"nothing to build\""
+  },
   "dependencies": {
     "cors": "^2.8.5",
     "dotenv": "^17.2.3",
