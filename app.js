@@ -1044,6 +1044,18 @@ async function run() {
       res.send(result);
     })
 
+    // get all visa application
+    app.get("/get-all-visa-application", async (req, res)=>{
+      const allVisaApplication = await visa_application_form
+      .find()
+      .sort({createdAt: -1})
+      .toArray();
+      if(allVisaApplication.length === 0){
+        return res.status(404).send({message: "Data not found"});
+      }
+      res.send(allVisaApplication);
+    })
+
     app.get("/get-file-data", async (req, res) => {
       try {
         const { country, visaType } = req.query;
