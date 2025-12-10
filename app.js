@@ -54,6 +54,7 @@ async function run() {
     const businessApplicationForm = db.collection("business_application_form");
     const dbBusinessDeal = db.collection("business_deal_form");
     const dbBusinessPackage = db.collection("business-package");
+    const visa_application_form = db.collection("visa_application");;
 
     app.get("/admin/scholarship-package-management", async (req, res) => {
       const data = await scholarshipPackage.find().toArray();
@@ -1029,6 +1030,19 @@ async function run() {
         res.status(500).json({ error: "Server error" });
       }
     });
+
+    app.post("/submit-visa-application", async (req, res)=>{
+      const visaApplicationData = req.body;
+      if(!visaApplicationData){
+        return res.status(400).send({message: "Data not found"});
+      }
+      const result = await visa_application_form.insertOne(visaApplicationData);
+
+      if(!result){
+        return  res.status(404).send({message: "Data not inserted"});
+      }
+      res.send(result);
+    })
 
     app.get("/get-file-data", async (req, res) => {
       try {
