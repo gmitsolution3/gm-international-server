@@ -28,7 +28,7 @@ const client = new MongoClient(uri, {
 
 async function run() {
   try {
-    await client.connect();
+    // await client.connect();
     const db = client.db("GM_International");
     const scholarshipPackage = db.collection("scholarship_package_management");
     const applicationSubmitCollection = db.collection(
