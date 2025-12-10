@@ -186,7 +186,7 @@ async function run() {
           { returnDocument: "after" } // return the updated document
         );
 
-        // console.log("updated user",updatedUser)
+        
 
         if (!updatedUser) {
           return res
@@ -246,7 +246,7 @@ async function run() {
         .limit(3)
         .sort({ updatedAt: -1 })
         .toArray();
-      // console.log(getTourPackage);
+      
       res.send(getTourPackage);
     });
 
@@ -255,13 +255,13 @@ async function run() {
         .find()
         .sort({ updatedAt: -1 })
         .toArray();
-      // console.log(getTourPackage);
+      
       res.send(getTourPackage);
     });
 
     app.get("/tourist-package/details/:id", async (req, res) => {
       const id = req.params.id;
-      console.log(id);
+      
       try {
         const query = { _id: new ObjectId(id) };
         const result = await touristPackage.findOne(query);
@@ -693,7 +693,7 @@ async function run() {
 
     app.get("/get-medical-details/:id", async (req, res) => {
       const id = req.params.id;
-      console.log(id);
+     
       try {
         const query = { _id: new ObjectId(id) };
         const result = await dbMedicalList.findOne(query);
@@ -990,7 +990,7 @@ async function run() {
           modifiedCount: result.modifiedCount,
         });
       } catch (err) {
-        console.log("Error updating application : ", err);
+        
         res
           .status(500)
           .json({ message: "Internal server error", err: err.message });
@@ -1026,7 +1026,7 @@ async function run() {
 
         return res.json(matched);
       } catch (err) {
-        console.log(err);
+        
         res.status(500).json({ error: "Server error" });
       }
     });
@@ -1090,7 +1090,7 @@ async function run() {
 
         res.send(matched);
       } catch (error) {
-        console.log(error);
+        
         res.status(500).json({ error: "server error" });
       }
     });
@@ -1367,7 +1367,7 @@ async function run() {
       }
     });
 
-    console.log("Connected to MongoDB Atlas successfully!");
+    
   } catch (err) {
     console.error("MongoDB connection failed:", err);
   }
