@@ -54,7 +54,7 @@ async function run() {
     const businessApplicationForm = db.collection("business_application_form");
     const dbBusinessDeal = db.collection("business_deal_form");
     const dbBusinessPackage = db.collection("business-package");
-    const visa_application_form = db.collection("visa_application");;
+    const visa_application_form = db.collection("visa_application");
 
     app.get("/admin/scholarship-package-management", async (req, res) => {
       const data = await scholarshipPackage.find().toArray();
@@ -186,8 +186,6 @@ async function run() {
           { returnDocument: "after" } // return the updated document
         );
 
-        
-
         if (!updatedUser) {
           return res
             .status(404)
@@ -246,7 +244,7 @@ async function run() {
         .limit(3)
         .sort({ updatedAt: -1 })
         .toArray();
-      
+
       res.send(getTourPackage);
     });
 
@@ -255,13 +253,13 @@ async function run() {
         .find()
         .sort({ updatedAt: -1 })
         .toArray();
-      
+
       res.send(getTourPackage);
     });
 
     app.get("/tourist-package/details/:id", async (req, res) => {
       const id = req.params.id;
-      
+
       try {
         const query = { _id: new ObjectId(id) };
         const result = await touristPackage.findOne(query);
@@ -362,10 +360,7 @@ async function run() {
         const filter = { _id: new ObjectId(id) };
         const updateDoc = { $set: updatedData };
 
-        const result = await touristPackage.updateOne(
-          filter,
-          updateDoc
-        );
+        const result = await touristPackage.updateOne(filter, updateDoc);
 
         if (result.matchedCount === 0) {
           return res.status(404).json({ message: "Package not found" });
@@ -693,7 +688,7 @@ async function run() {
 
     app.get("/get-medical-details/:id", async (req, res) => {
       const id = req.params.id;
-     
+
       try {
         const query = { _id: new ObjectId(id) };
         const result = await dbMedicalList.findOne(query);
@@ -990,7 +985,6 @@ async function run() {
           modifiedCount: result.modifiedCount,
         });
       } catch (err) {
-        
         res
           .status(500)
           .json({ message: "Internal server error", err: err.message });
@@ -1026,35 +1020,34 @@ async function run() {
 
         return res.json(matched);
       } catch (err) {
-        
         res.status(500).json({ error: "Server error" });
       }
     });
 
-    app.post("/submit-visa-application", async (req, res)=>{
+    app.post("/submit-visa-application", async (req, res) => {
       const visaApplicationData = req.body;
-      if(!visaApplicationData){
-        return res.status(400).send({message: "Data not found"});
+      if (!visaApplicationData) {
+        return res.status(400).send({ message: "Data not found" });
       }
       const result = await visa_application_form.insertOne(visaApplicationData);
 
-      if(!result){
-        return  res.status(404).send({message: "Data not inserted"});
+      if (!result) {
+        return res.status(404).send({ message: "Data not inserted" });
       }
       res.send(result);
-    })
+    });
 
     // get all visa application
-    app.get("/get-all-visa-application", async (req, res)=>{
+    app.get("/get-all-visa-application", async (req, res) => {
       const allVisaApplication = await visa_application_form
-      .find()
-      .sort({createdAt: -1})
-      .toArray();
-      if(allVisaApplication.length === 0){
-        return res.status(404).send({message: "Data not found"});
+        .find()
+        .sort({ createdAt: -1 })
+        .toArray();
+      if (allVisaApplication.length === 0) {
+        return res.status(404).send({ message: "Data not found" });
       }
       res.send(allVisaApplication);
-    })
+    });
 
     app.get("/get-file-data", async (req, res) => {
       try {
@@ -1090,7 +1083,6 @@ async function run() {
 
         res.send(matched);
       } catch (error) {
-        
         res.status(500).json({ error: "server error" });
       }
     });
@@ -1147,6 +1139,57 @@ async function run() {
       }
 
       res.send(result);
+    });
+
+    // get user all business info
+    app.get("/get-business-user-dashboard-data", async (req, res) => {
+      try {
+        const email = req.query.email;
+        console.log(email);
+        if (!email) {
+          return res.status(400).send({ message: "email is required" });
+        }
+
+        const query = { createdBy: email };
+
+        const result = await businessApplicationForm
+          .aggregate([
+            { $match: query },
+
+            { $sort: { createdAt: -1 } },
+
+            {
+              $lookup: {
+                from: "businessdeal",
+                localField: "createdBy",
+                foreignField: "createdBy",
+                as: "dealData",
+              },
+            },
+
+            {
+              $addFields: {
+                dealData: {
+                  $sortArray: { input: "$dealData", sortBy: { createdAt: -1 } },
+                },
+              },
+            },
+          ])
+          .toArray();
+
+        if (!result || result.length === 0) {
+          return res.status(404).send({
+            message: "No data found for this user",
+          });
+        }
+
+        res.send({
+          applicationForms: result,
+        });
+      } catch (error) {
+        console.error(error);
+        res.status(500).send({ error: "Server error" });
+      }
     });
 
     // get user business deal
@@ -1366,8 +1409,6 @@ async function run() {
         res.status(500).json({ message: "Internal server error" });
       }
     });
-
-    
   } catch (err) {
     console.error("MongoDB connection failed:", err);
   }
