@@ -55,6 +55,7 @@ async function run() {
     const dbBusinessDeal = db.collection("business_deal_form");
     const dbBusinessPackage = db.collection("business-package");
     const visa_application_form = db.collection("visa_application");
+    const dbB2bPartner = db.collection("b2b_partner_apply");
 
     app.get("/admin/scholarship-package-management", async (req, res) => {
       const data = await scholarshipPackage.find().toArray();
@@ -1424,6 +1425,26 @@ async function run() {
         res.status(500).json({ message: "Internal server error" });
       }
     });
+
+    // b2b partner
+    app.post("/b2b-application-submit",async(req,res)=>{
+      const data = req.body;
+      if(!data){
+        return res.status(500).send("Data not inserted");
+      }
+
+      const result = await dbB2bPartner.insertOne(data);
+
+      if(!result){
+        return res.status(404).send("Server not connected");
+      }
+
+      res.send(result);
+    })
+
+
+
+
   } catch (err) {
     console.error("MongoDB connection failed:", err);
   }
