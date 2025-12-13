@@ -1145,46 +1145,61 @@ async function run() {
     app.get("/get-business-user-dashboard-data", async (req, res) => {
       try {
         const email = req.query.email;
-        console.log(email);
+
         if (!email) {
           return res.status(400).send({ message: "email is required" });
         }
 
         const query = { createdBy: email };
 
-        const result = await businessApplicationForm
-          .aggregate([
-            { $match: query },
+        const applicationCount = await businessApplicationForm.countDocuments(
+          query
+        );
 
-            { $sort: { createdAt: -1 } },
+        const dealCount = await dbBusinessDeal.countDocuments(query);
 
-            {
-              $lookup: {
-                from: "businessdeal",
-                localField: "createdBy",
-                foreignField: "createdBy",
-                as: "dealData",
-              },
-            },
-
-            {
-              $addFields: {
-                dealData: {
-                  $sortArray: { input: "$dealData", sortBy: { createdAt: -1 } },
-                },
-              },
-            },
-          ])
+        const latestApplications = await businessApplicationForm
+          .find(query)
+          .sort({ createdAt: -1 })
           .toArray();
 
-        if (!result || result.length === 0) {
-          return res.status(404).send({
-            message: "No data found for this user",
-          });
-        }
+        const latestDeals = await dbBusinessDeal
+          .find(query)
+          .sort({ createdAt: -1 })
+          .toArray();
 
         res.send({
-          applicationForms: result,
+          dashboard: {
+            totalApplications: applicationCount,
+            totalDeals: dealCount,
+            latestApplications,
+            latestDeals,
+          },
+        });
+      } catch (error) {
+        console.error(error);
+        res.status(500).send({ error: "Server error" });
+      }
+    });
+
+    // admin all business data
+    app.get("/get-all-admin-business-documents", async (req, res) => {
+      try {
+        const totalApplicationCount =
+          await businessApplicationForm.countDocuments();
+
+        const totalBusinessDealCount = await dbBusinessDeal.countDocuments();
+
+        const totalBusinessPackage = await dbBusinessPackage.countDocuments();
+        const totalCompany = await dbCompany.countDocuments();
+
+        res.send({
+          adminDashboard: {
+            applicationCount: totalApplicationCount,
+            businessDeal: totalBusinessDealCount,
+            businessPackage: totalBusinessPackage,
+            company: totalCompany,
+          },
         });
       } catch (error) {
         console.error(error);
