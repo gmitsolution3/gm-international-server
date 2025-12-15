@@ -1427,75 +1427,101 @@ async function run() {
     });
 
     // b2b partner
-    app.post("/b2b-application-submit",async(req,res)=>{
+    app.post("/b2b-application-submit", async (req, res) => {
       const data = req.body;
-      if(!data){
+      if (!data) {
         return res.status(500).send("Data not inserted");
       }
 
       const result = await dbB2bPartner.insertOne(data);
 
-      if(!result){
+      if (!result) {
         return res.status(404).send("Server not connected");
       }
 
       res.send(result);
-    })
+    });
 
-    app.get("/get-b2b-application",async(req,res)=>{
-      const data = await dbB2bPartner.find().toArray();
+    app.get("/get-b2b-application", async (req, res) => {
+      const data = await dbB2bPartner.find().sort({ createdAt: -1 }).toArray();
 
-      if(data.length === 0){
-        return res.status(404).send({message: "data not found in the db"});
+      if (data.length === 0) {
+        return res.status(404).send({ message: "data not found in the db" });
       }
 
       res.send(data);
-    })
+    });
 
     // update b2b status
-  app.patch("/b2b-status/:id", async (req, res) => {
-    try {
-      const { id } = req.params;
-      const { applicationStatus } = req.body;
+    app.patch("/b2b-status/:id", async (req, res) => {
+      try {
+        const { id } = req.params;
+        const { applicationStatus } = req.body;
 
-      // Validate Mongo ID
-      if (!ObjectId.isValid(id)) {
-        return res.status(400).json({ message: "Invalid ID" });
-      }
-
-      // Validate status value
-      const allowedStatus = ["pending", "approved", "rejected"];
-      if (!allowedStatus.includes(applicationStatus)) {
-        return res.status(400).json({ message: "Invalid status value" });
-      }
-
-      const result = await dbB2bPartner.updateOne(
-        { _id: new ObjectId(id) },
-        {
-          $set: {
-            applicationStatus,
-            statusUpdatedAt: new Date(),
-          },
+        // Validate Mongo ID
+        if (!ObjectId.isValid(id)) {
+          return res.status(400).json({ message: "Invalid ID" });
         }
-      );
 
-      if (result.matchedCount === 0) {
-        return res.status(404).json({ message: "Application not found" });
+        // Validate status value
+        const allowedStatus = ["pending", "approved", "rejected"];
+        if (!allowedStatus.includes(applicationStatus)) {
+          return res.status(400).json({ message: "Invalid status value" });
+        }
+
+        const result = await dbB2bPartner.updateOne(
+          { _id: new ObjectId(id) },
+          {
+            $set: {
+              applicationStatus,
+              statusUpdatedAt: new Date(),
+            },
+          }
+        );
+
+        if (result.matchedCount === 0) {
+          return res.status(404).json({ message: "Application not found" });
+        }
+
+        res.status(200).json({
+          message: "Status updated successfully",
+          applicationStatus,
+          statusUpdatedAt: new Date(),
+        });
+      } catch (error) {
+        console.error("Error updating status:", error);
+        res.status(500).json({ message: "Internal server error" });
       }
+    });
 
-      res.status(200).json({
-        message: "Status updated successfully",
-        applicationStatus,
-        statusUpdatedAt: new Date(),
-      });
-    } catch (error) {
-      console.error("Error updating status:", error);
-      res.status(500).json({ message: "Internal server error" });
-    }
-  });
+    app.delete("/delete-d2b-application/:id", async (req, res) => {
+      try {
+        const id = req.params.id;
 
+        if (!ObjectId.isValid(id)) {
+          return res.status(400).json({ message: "Invalid ID format" });
+        }
 
+        const result = await dbB2bPartner.deleteOne({
+          _id: new ObjectId(id),
+        });
 
+        if (result.deletedCount === 0) {
+          return res.status(404).json({ message: "Appointment not found" });
+        }
+
+        res.status(200).json({
+          message: "Appointment deleted successfully",
+          deletedId: id,
+        });
+      } catch (error) {
+        console.error("Error deleting appointment:", error);
+        res.status(500).json({
+          message: "Internal server error",
+          error: error.message,
+        });
+      }
+    });
   } catch (err) {
     console.error("MongoDB connection failed:", err);
   }
