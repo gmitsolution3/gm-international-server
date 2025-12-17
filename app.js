@@ -1524,7 +1524,7 @@ async function run() {
       }
     });
 
-    app.get("", async (req, res) => {
+    app.get("/b2b-user", async (req, res) => {
       const users = await dbB2BUser.find().sort({ createdAt: -1 }).toArray();
       if(users.length ===0){
         return res.status(404).send("No User found");
