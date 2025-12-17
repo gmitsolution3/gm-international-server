@@ -56,6 +56,7 @@ async function run() {
     const dbBusinessPackage = db.collection("business-package");
     const visa_application_form = db.collection("visa_application");
     const dbB2bPartner = db.collection("b2b_partner_apply");
+    const dbB2BUser = db.collection("B2B_users");
 
     app.get("/admin/scholarship-package-management", async (req, res) => {
       const data = await scholarshipPackage.find().toArray();
@@ -1521,6 +1522,15 @@ async function run() {
           error: error.message,
         });
       }
+    });
+
+    app.get("", async (req, res) => {
+      const users = await dbB2BUser.find().sort({ createdAt: -1 }).toArray();
+      if(users.length ===0){
+        return res.status(404).send("No User found");
+      }
+
+      res.send(users);
     });
   } catch (err) {
     console.error("MongoDB connection failed:", err);
