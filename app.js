@@ -1453,6 +1453,56 @@ async function run() {
       res.send(data);
     });
 
+    app.get("/get-b2b-scholarship-package", async(req,res)=>{
+      const query = { forB2BUser : true};
+
+      const b2bPackage = await scholarshipPackage
+        .find(query)
+        .sort({ createdAt : -1})
+        .toArray();
+
+      if(b2bPackage.length===0){
+        return res.status(404).send({message: "Data not found in the db"});
+      }
+
+      res.send(b2bPackage);
+    });
+    app.get("/get-b2b-tourist-package", async (req, res) => {
+      const query = { forB2BUser: true };
+
+      const b2bPackage = await touristPackage
+        .find(query)
+        .sort({ createdAt: -1 })
+        .toArray();
+
+      if (b2bPackage.length === 0) {
+        return res.status(404).send({ message: "Data not found in the db" });
+      }
+
+      res.send(b2bPackage);
+    });
+
+    app.get('/b2b-documents-count', async(req,res)=>{
+      try {
+
+        const query = { forB2BUser: true };
+
+        const b2bScholarshipPackage = await scholarshipPackage.countDocuments(query);
+
+        const b2bTouristPackage = await touristPackage.countDocuments(query);
+        res.send({
+          dashboard: {
+            b2bScholarshipPackage: b2bScholarshipPackage,
+            b2bTouristPackage: b2bTouristPackage,
+          },
+        });
+      } catch (error) {
+        console.error(error);
+        res.status(500).send({ error: "Server error" });
+      }
+    })
+
+
     // update b2b status
     app.patch("/b2b-status/:id", async (req, res) => {
       try {
