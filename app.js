@@ -232,6 +232,114 @@ async function run() {
       res.send(result);
     });
 
+    // scholarship all document count api
+    app.get("/get-all-scholarship-document", async (req, res) => {
+      try {
+        // Application-er status anujayi group count
+        const stats = await applicationSubmitCollection
+          .aggregate([
+            {
+              $group: {
+                _id: "$applicationStatus",
+                count: { $sum: 1 },
+              },
+            },
+          ])
+          .toArray();
+
+        const counts = stats.reduce((acc, curr) => {
+          if (curr._id) {
+            acc[curr._id.toLowerCase()] = curr.count;
+          }
+          
+          return acc;
+        }, {});
+
+        // Bakki count gulo Promise.all diye ekbare kora
+        const [application, packageCount, universityCount] = await Promise.all([
+          applicationSubmitCollection.countDocuments(),
+          scholarshipPackage.countDocuments(),
+          manageUniversity.countDocuments(),
+        ]);
+
+        res.send({
+          documentCount: {
+            totalApprovedApplication: counts["approved"] || 0,
+            totalPendingApplication: counts["pending"] || 0,
+            totalRejectCount: counts["reject"] || 0,
+            totalApplicationCount: application,
+            totalScholarshipPackage: packageCount,
+            totalUniversityPackageCount: universityCount,
+          },
+        });
+      } catch (error) {
+        res.status(500).send({ message: "Error fetching data" });
+      }
+    });
+
+    // application package status update
+
+    app.patch("/application-status-update/:id", async (req, res) => {
+      try {
+        const id = req.params.id;
+        const { applicationStatus } = req.body; // Frontend theke pathano status
+
+        // ID valid ki na check kora (Optional but good practice)
+        if (!ObjectId.isValid(id)) {
+          return res.status(400).send({ message: "Invalid Application ID" });
+        }
+
+        const filter = { _id: new ObjectId(id) };
+        const updateDoc = {
+          $set: {
+            applicationStatus: applicationStatus,
+          },
+        };
+
+        const result = await applicationSubmitCollection.updateOne(
+          filter,
+          updateDoc
+        );
+
+        if (result.matchedCount === 0) {
+          return res.status(404).send({ message: "Application not found" });
+        }
+
+        res.send({
+          success: true,
+          message: "Status updated successfully",
+          result,
+        });
+      } catch (error) {
+        console.error("Update Error:", error);
+        res.status(500).send({ message: "Internal Server Error" });
+      }
+    });
+
+    // delete application 
+    app.delete("/delete-application/:id", async (req, res) => {
+      try {
+        const id = req.params.id;
+
+        if (!id) {
+          return res.status(400).json({ message: "Invalid ID" });
+        }
+
+        const filter = { _id: new ObjectId(id) };
+
+        const result = await applicationSubmitCollection.deleteOne(filter);
+
+        if (result.deletedCount === 0) {
+          return res.status(404).json({ message: "Company not found" });
+        }
+
+        res.status(200).json({ message: "Company deleted successfully" });
+      } catch (error) {
+        console.error("Error deleting company:", error);
+        res.status(500).json({ message: "Internal server error" });
+      }
+    });
+
     app.post("/tourist-package", async (req, res) => {
       const tourPackage = req.body;
 
@@ -1453,16 +1561,16 @@ async function run() {
       res.send(data);
     });
 
-    app.get("/get-b2b-scholarship-package", async(req,res)=>{
-      const query = { forB2BUser : true};
+    app.get("/get-b2b-scholarship-package", async (req, res) => {
+      const query = { forB2BUser: true };
 
       const b2bPackage = await scholarshipPackage
         .find(query)
-        .sort({ createdAt : -1})
+        .sort({ createdAt: -1 })
         .toArray();
 
-      if(b2bPackage.length===0){
-        return res.status(404).send({message: "Data not found in the db"});
+      if (b2bPackage.length === 0) {
+        return res.status(404).send({ message: "Data not found in the db" });
       }
 
       res.send(b2bPackage);
@@ -1482,12 +1590,13 @@ async function run() {
       res.send(b2bPackage);
     });
 
-    app.get('/b2b-documents-count', async(req,res)=>{
+    app.get("/b2b-documents-count", async (req, res) => {
       try {
-
         const query = { forB2BUser: true };
 
-        const b2bScholarshipPackage = await scholarshipPackage.countDocuments(query);
+        const b2bScholarshipPackage = await scholarshipPackage.countDocuments(
+          query
+        );
 
         const b2bTouristPackage = await touristPackage.countDocuments(query);
         res.send({
@@ -1500,8 +1609,7 @@ async function run() {
         console.error(error);
         res.status(500).send({ error: "Server error" });
       }
-    })
-
+    });
 
     // update b2b status
     app.patch("/b2b-status/:id", async (req, res) => {
@@ -1576,7 +1684,7 @@ async function run() {
 
     app.get("/b2b-user", async (req, res) => {
       const users = await dbB2BUser.find().sort({ createdAt: -1 }).toArray();
-      if(users.length ===0){
+      if (users.length === 0) {
         return res.status(404).send("No User found");
       }
 
