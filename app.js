@@ -567,6 +567,50 @@ async function run() {
       res.send(userApplication);
     });
 
+    // tourist all data count 
+
+    app.get("/get-all-tourist-document", async (req, res) => {
+      try {
+        // Application-er status anujayi group count
+        const stats = await touristPackageUserBooking
+          .aggregate([
+            {
+              $group: {
+                _id: "$applicationStatus",
+                count: { $sum: 1 },
+              },
+            },
+          ])
+          .toArray();
+
+        const counts = stats.reduce((acc, curr) => {
+          if (curr._id) {
+            acc[curr._id.toLowerCase()] = curr.count;
+          }
+          
+          return acc;
+        }, {});
+
+        // Bakki count gulo Promise.all diye ekbare kora
+        const [application, touristPackageCount] = await Promise.all([
+          touristPackageUserBooking.countDocuments(),
+          touristPackage.countDocuments(),
+        ]);
+
+        res.send({
+          documentCount: {
+            totalApprovedApplication: counts["approved"] || 0,
+            totalPendingApplication: counts["pending"] || 0,
+            totalRejectCount: counts["reject"] || 0,
+            totalTouristPackageBookings: application,
+            totalTouristPackage: touristPackageCount,
+          },
+        });
+      } catch (error) {
+        res.status(500).send({ message: "Error fetching data" });
+      }
+    });
+
     // application submit on applicationSubmit collections
 
     app.post(
@@ -811,6 +855,53 @@ async function run() {
       } catch (error) {
         console.error("error fetching package", error);
         res.status(500).send({ message: "server error" });
+      }
+    });
+
+
+    // created document count api for medical admin dashboard
+
+    app.get("/get-all-medical-document", async (req, res) => {
+      try {
+        // Application-er status anujayi group count
+        const stats = await medicalAppointmentForm
+          .aggregate([
+            {
+              $group: {
+                _id: "$appointmentStatus",
+                count: { $sum: 1 },
+              },
+            },
+          ])
+          .toArray();
+
+        const counts = stats.reduce((acc, curr) => {
+          if (curr._id) {
+            acc[curr._id.toLowerCase()] = curr.count;
+          }
+          
+          return acc;
+        }, {});
+
+        // Bakki count gulo Promise.all diye ekbare kora
+        const [Appointment, medicalPackage, medicalList] = await Promise.all([
+          medicalAppointmentForm.countDocuments(),
+          medicalPackages.countDocuments(),
+          dbMedicalList.countDocuments(),
+        ]);
+
+        res.send({
+          documentCount: {
+            totalApprovedApplication: counts["approved"] || 0,
+            totalPendingApplication: counts["pending"] || 0,
+            totalRejectCount: counts["reject"] || 0,
+            totalMedicalAppointmentForm: Appointment,
+            totalMedicalPackages: medicalPackage,
+            totalMedicalList: medicalList,
+          },
+        });
+      } catch (error) {
+        res.status(500).send({ message: "Error fetching data" });
       }
     });
 
