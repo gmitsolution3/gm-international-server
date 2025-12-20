@@ -235,7 +235,6 @@ async function run() {
     // scholarship all document count api
     app.get("/get-all-scholarship-document", async (req, res) => {
       try {
-        // Application-er status anujayi group count
         const stats = await applicationSubmitCollection
           .aggregate([
             {
@@ -251,11 +250,10 @@ async function run() {
           if (curr._id) {
             acc[curr._id.toLowerCase()] = curr.count;
           }
-          
+
           return acc;
         }, {});
 
-        // Bakki count gulo Promise.all diye ekbare kora
         const [application, packageCount, universityCount] = await Promise.all([
           applicationSubmitCollection.countDocuments(),
           scholarshipPackage.countDocuments(),
@@ -278,7 +276,6 @@ async function run() {
     });
 
     // application package status update
-
     app.patch("/application-status-update/:id", async (req, res) => {
       try {
         const id = req.params.id;
@@ -316,7 +313,7 @@ async function run() {
       }
     });
 
-    // delete application 
+    // delete application
     app.delete("/delete-application/:id", async (req, res) => {
       try {
         const id = req.params.id;
@@ -338,6 +335,69 @@ async function run() {
         console.error("Error deleting company:", error);
         res.status(500).json({ message: "Internal server error" });
       }
+    });
+
+    app.get("/get-users-documents", async (req, res) => {
+      const email = req.query.email;
+
+      const query = { createdBy: email };
+      const scholarshipApplication =
+        await applicationSubmitCollection.countDocuments(query);
+
+      const [packageCount, universityCount] = await Promise.all([
+        scholarshipPackage.countDocuments(),
+        manageUniversity.countDocuments(),
+      ]);
+
+      res.send({
+        documentCount: {
+          totalApplicationCount: scholarshipApplication || 0,
+          totalScholarshipPackage: packageCount,
+          totalUniversityPackageCount: universityCount,
+        },
+      });
+    });
+
+    app.get("/get-users-tourist-documents", async (req, res) => {
+      const email = req.query.email;
+
+      const query = { createdBy: email };
+
+      const touristApplication = await touristPackageUserBooking.countDocuments(
+        query
+      );
+
+      const [touristPackageCount] = await Promise.all([
+        touristPackage.countDocuments(),
+      ]);
+
+      res.send({
+        documentCount: {
+          totalApplicationCount: touristApplication || 0,
+          totalTouristPackage: touristPackageCount,
+        },
+      });
+    });
+
+    app.get("/get-users-medical-documents", async(req,res)=>{
+      const email = req.query.email;
+
+      const query = {createdBy : email};
+
+      const medicalApplication = await medicalAppointmentForm.countDocuments(query);
+
+      const [medicalPackage, medicalCount] = await Promise.all([
+        medicalPackages.countDocuments(),
+        dbMedicalList.countDocuments(),
+      ]);
+
+      res.send({
+        documentCount: {
+          totalMedicalApplication: medicalApplication || 0,
+          totalMedicalPackage: medicalPackage,
+          totalMedicalList: medicalCount,
+        },
+      });
     });
 
     app.post("/tourist-package", async (req, res) => {
@@ -567,7 +627,7 @@ async function run() {
       res.send(userApplication);
     });
 
-    // tourist all data count 
+    // tourist all data count
 
     app.get("/get-all-tourist-document", async (req, res) => {
       try {
@@ -587,7 +647,7 @@ async function run() {
           if (curr._id) {
             acc[curr._id.toLowerCase()] = curr.count;
           }
-          
+
           return acc;
         }, {});
 
@@ -858,7 +918,6 @@ async function run() {
       }
     });
 
-
     // created document count api for medical admin dashboard
 
     app.get("/get-all-medical-document", async (req, res) => {
@@ -879,7 +938,7 @@ async function run() {
           if (curr._id) {
             acc[curr._id.toLowerCase()] = curr.count;
           }
-          
+
           return acc;
         }, {});
 
